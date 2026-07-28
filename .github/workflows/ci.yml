@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            01-pauli-c5-meta-winner/package-lock.json
+            02-nash-vol-grid/package-lock.json
+            03-carver-regime-momentum/package-lock.json
+            04-faraday-compound-allocator/package-lock.json
+            05-epicurus-dca-anchor-v3/package-lock.json
+
+      - name: Validate all snapshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          for project in \
+            01-pauli-c5-meta-winner \
+            02-nash-vol-grid \
+            03-carver-regime-momentum \
+            04-faraday-compound-allocator \
+            05-epicurus-dca-anchor-v3
+          do
+            npm ci --prefix "$project" --ignore-scripts
+            npm audit --prefix "$project"
+            (
+              cd "$project"
+              npx tsc -p simulator/tsconfig.json
+            )
+          done
